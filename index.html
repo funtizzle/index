@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relationship Assessment Suite</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --surface2: #22222f;
+    --border: #2a2a3a;
+    --text: #e8e6f0;
+    --text-dim: #9896a8;
+    --accent1: #a78bfa;
+    --accent2: #f472b6;
+    --accent3: #34d399;
+    --accent4: #fbbf24;
+    --accent5: #60a5fa;
+    --gradient1: linear-gradient(135deg, #a78bfa, #f472b6);
+    --gradient2: linear-gradient(135deg, #34d399, #60a5fa);
+    --gradient3: linear-gradient(135deg, #fbbf24, #f472b6);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-glow {
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    filter: blur(180px);
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .bg-glow.g1 { top: -200px; left: -100px; background: var(--accent1); }
+  .bg-glow.g2 { bottom: -200px; right: -100px; background: var(--accent2); }
+
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    background: var(--gradient1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 16px;
+    line-height: 1.2;
+  }
+  .hero p {
+    color: var(--text-dim);
+    font-size: 1.05rem;
+    max-width: 540px;
+    margin: 0 auto 36px;
+    line-height: 1.6;
+  }
+
+  /* QUIZ SELECTOR */
+  .quiz-nav {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+  .quiz-nav button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 12px 22px;
+    border-radius: 50px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .quiz-nav button:hover { border-color: var(--accent1); color: var(--text); }
+  .quiz-nav button.active {
+    background: var(--gradient1);
+    border-color: transparent;
+    color: #fff;
+  }
+  .quiz-nav button .icon { font-size: 1.1rem; }
+  .quiz-nav button .check { display: none; font-size: 0.85rem; }
+  .quiz-nav button.completed .check { display: inline; }
+
+  /* PROGRESS */
+  .progress-wrap {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 28px;
+    border: 1px solid var(--border);
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gradient1);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 32px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.35s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .question-card h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+  .question-label {
+    font-size: 0.8rem;
+    color: var(--accent1);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* OPTIONS */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    text-align: left;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.25s;
+    line-height: 1.45;
+  }
+  .option-btn:hover {
+    border-color: var(--accent1);
+    background: rgba(167, 139, 250, 0.08);
+  }
+  .option-btn.selected {
+    border-color: var(--accent1);
+    background: rgba(167, 139, 250, 0.15);
+    box-shadow: 0 0 0 1px var(--accent1);
+  }
+
+  /* NAV BUTTONS */
+  .nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .btn {
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 50px;
+    padding: 14px 32px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--accent1); }
+  .btn-primary {
+    background: var(--gradient1);
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* RESULTS */
+  .results-section {
+    animation: fadeUp 0.5s ease;
+  }
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 20px;
+  }
+  .result-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+  }
+  .result-card .subtitle {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    margin-bottom: 24px;
+  }
+
+  /* BAR CHART */
+  .bar-chart { display: flex; flex-direction: column; gap: 14px; }
+  .bar-row { display: flex; flex-direction: column; gap: 5px; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+  .bar-label .pct { color: var(--accent1); font-weight: 700; }
+  .bar-track {
+    height: 10px;
+    background: var(--surface2);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bar-value {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 1s ease;
+  }
+
+  /* DOMINANT RESULT */
+  .dominant-box {
+    background: rgba(167, 139, 250, 0.08);
+    border: 1px solid rgba(167, 139, 250, 0.25);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .dominant-box h3 {
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dominant-box p {
+    color: var(--text-dim);
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+
+  /* TAG */
+  .tag {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 50px;
+    background: rgba(167, 139, 250, 0.15);
+    color: var(--accent1);
+  }
+
+  /* PERSONALITY GRID */
+  .dimension-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .dimension-card {
+    background: var(--surface2);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+  }
+  .dimension-card .letter {
+    font-size: 2rem;
+    font-weight: 700;
+    font-family: 'Playfair Display', serif;
+  }
+  .dimension-card .label {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+  .dimension-card .score {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent1);
+    margin-top: 6px;
+  }
+
+  /* SECTION HEADER */
+  .section-divider {
+    text-align: center;
+    padding: 32px 0 16px;
+  }
+  .section-divider h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+  }
+  .section-divider p {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+  }
+
+  /* RESET */
+  .reset-row {
+    text-align: center;
+    padding: 20px 0 60px;
+  }
+  .reset-row button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 12px 28px;
+    border-radius: 50px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .reset-row button:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 600px) {
+    .container { padding: 12px; }
+    .question-card { padding: 24px 18px; }
+    .result-card { padding: 22px 18px; }
+    .dimension-grid { grid-template-columns: 1fr; }
+    .quiz-nav button { padding: 10px 16px; font-size: 0.82rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-glow g1"></div>
+<div class="bg-glow g2"></div>
+
+<div class="container">
+  <div class="hero" id="hero">
+    <h1>Know Yourself, Know Your Love</h1>
+    <p>Three assessments to uncover how you love, how you handle conflict, and the temperament you bring to your relationships.</p>
+  </div>
+
+  <div class="quiz-nav" id="quizNav">
+    <button class="active" onclick="switchQuiz('love')">
+      <span class="icon">&#10084;</span> Love Languages <span class="check">&#10003;</span>
+    </button>
+    <button onclick="switchQuiz('conflict')">
+      <span class="icon">&#9876;</span> Conflict Style <span class="check">&#10003;</span>
+    </button>
+    <button onclick="switchQuiz('personality')">
+      <span class="icon">&#9733;</span> Personality <span class="check">&#10003;</span>
+    </button>
+  </div>
+
+  <div id="quizArea"></div>
+  <div id="resultsArea" class="hidden"></div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────
+const quizzes = {
+  love: {
+    title: "Love Languages",
+    questions: [
+      { q: "After a long day, what would make you feel most loved?", options: [
+        { text: "Hearing 'I'm so proud of you and everything you do'", cat: "words" },
+        { text: "Coming home to find your partner already made dinner", cat: "acts" },
+        { text: "A long, warm hug without needing to say anything", cat: "touch" },
+        { text: "Having your partner put their phone away and give you full attention", cat: "time" },
+        { text: "Finding a small surprise gift left on your pillow", cat: "gifts" }
+      ]},
+      { q: "During a celebration, what means the most to you?", options: [
+        { text: "A heartfelt toast or written card expressing deep feelings", cat: "words" },
+        { text: "Your partner handling all the planning so you can relax", cat: "acts" },
+        { text: "Dancing together or sitting close all evening", cat: "touch" },
+        { text: "An entire day devoted just to the two of you", cat: "time" },
+        { text: "A carefully chosen, meaningful gift", cat: "gifts" }
+      ]},
+      { q: "When you're feeling down, what comforts you most?", options: [
+        { text: "Words of encouragement and reassurance", cat: "words" },
+        { text: "Someone taking tasks off your plate without being asked", cat: "acts" },
+        { text: "Being held or having someone sit close beside you", cat: "touch" },
+        { text: "Someone canceling their plans to be present with you", cat: "time" },
+        { text: "Receiving a thoughtful 'thinking of you' care package", cat: "gifts" }
+      ]},
+      { q: "What makes you feel most appreciated in a relationship?", options: [
+        { text: "Frequent verbal affirmations and compliments", cat: "words" },
+        { text: "Your partner noticing what needs doing and just doing it", cat: "acts" },
+        { text: "Casual physical affection — hand on your back, playing with your hair", cat: "touch" },
+        { text: "Uninterrupted quality conversations with eye contact", cat: "time" },
+        { text: "Receiving gifts that show they really know your taste", cat: "gifts" }
+      ]},
+      { q: "Which absence would hurt you the most?", options: [
+        { text: "A partner who rarely says 'I love you' or gives compliments", cat: "words" },
+        { text: "A partner who never helps around the house", cat: "acts" },
+        { text: "A partner who avoids physical closeness", cat: "touch" },
+        { text: "A partner who is always distracted or too busy for you", cat: "time" },
+        { text: "A partner who never remembers special occasions", cat: "gifts" }
+      ]},
+      { q: "How do you most naturally show love to others?", options: [
+        { text: "Writing notes, giving compliments, saying how you feel", cat: "words" },
+        { text: "Doing favors, cooking meals, running errands for them", cat: "acts" },
+        { text: "Hugs, back rubs, holding hands", cat: "touch" },
+        { text: "Giving them your undivided time and attention", cat: "time" },
+        { text: "Finding the perfect gift that shows you listen", cat: "gifts" }
+      ]},
+      { q: "On a trip together, which moment would stand out most?", options: [
+        { text: "Your partner whispering how happy they are to be with you", cat: "words" },
+        { text: "Them handling all the logistics so you don't have to stress", cat: "acts" },
+        { text: "Walking hand-in-hand through new streets", cat: "touch" },
+        { text: "Spending an unhurried afternoon exploring together, no agenda", cat: "time" },
+        { text: "Them surprising you with a souvenir they picked out just for you", cat: "gifts" }
+      ]},
+      { q: "What type of apology resonates with you most?", options: [
+        { text: "'I was wrong, and I want you to know how much you mean to me'", cat: "words" },
+        { text: "Them fixing the problem or doing something concrete to make amends", cat: "acts" },
+        { text: "A tight embrace and genuine physical comfort", cat: "touch" },
+        { text: "Them sitting down face-to-face to really talk it through", cat: "time" },
+        { text: "A peace offering — flowers, your favorite treat, a meaningful token", cat: "gifts" }
+      ]},
+      { q: "Which daily habit from a partner would warm your heart most?", options: [
+        { text: "A good-morning text telling you something they love about you", cat: "words" },
+        { text: "Making your coffee exactly the way you like it every morning", cat: "acts" },
+        { text: "A kiss hello and goodbye, every single time", cat: "touch" },
+        { text: "A nightly ritual of talking about your days together", cat: "time" },
+        { text: "Little surprise treats tucked into your bag or desk", cat: "gifts" }
+      ]},
+      { q: "What makes you feel most secure in a relationship?", options: [
+        { text: "Regularly hearing how they feel about you and the relationship", cat: "words" },
+        { text: "Seeing them consistently put in effort for your shared life", cat: "acts" },
+        { text: "Constant, easy physical affection that feels natural", cat: "touch" },
+        { text: "Knowing you always have dedicated, sacred couple-time", cat: "time" },
+        { text: "Thoughtful gestures and gifts that show they're always thinking of you", cat: "gifts" }
+      ]}
+    ],
+    categories: {
+      words: { name: "Words of Affirmation", color: "#a78bfa", desc: "You feel most loved through verbal expressions — compliments, encouragement, 'I love you's, and heartfelt notes. Hearing why you're valued fills your emotional tank." },
+      acts: { name: "Acts of Service", color: "#f472b6", desc: "Actions speak louder than words for you. When someone eases your load — cooking, fixing, helping — you feel deeply cared for. It's love made tangible through effort." },
+      touch: { name: "Physical Touch", color: "#34d399", desc: "Physical closeness is your love language. Hugs, hand-holding, a reassuring touch — these make you feel connected, safe, and loved more than any words could." },
+      time: { name: "Quality Time", color: "#60a5fa", desc: "Undivided attention is your greatest gift. When someone is truly present — no distractions, just being together — you feel valued above all else." },
+      gifts: { name: "Receiving Gifts", color: "#fbbf24", desc: "Thoughtful gifts speak volumes to you. It's not about cost — it's the symbolism, the thought behind it, the proof that someone was thinking of you." }
+    }
+  },
+
+  conflict: {
+    title: "Conflict Style",
+    questions: [
+      { q: "When a disagreement arises with someone important to you, your first instinct is to:", options: [
+        { text: "Step back and hope it resolves on its own", cat: "avoid" },
+        { text: "Stand firm and make sure your position is heard", cat: "compete" },
+        { text: "Suggest meeting in the middle right away", cat: "compromise" },
+        { text: "Prioritize the relationship and let them have their way", cat: "accommodate" },
+        { text: "Dig deeper to understand both sides fully before deciding", cat: "collaborate" }
+      ]},
+      { q: "After an argument, you typically feel worst about:", options: [
+        { text: "The fact that there was a confrontation at all", cat: "avoid" },
+        { text: "Not having convinced the other person", cat: "compete" },
+        { text: "Feeling like neither of you got exactly what you wanted", cat: "compromise" },
+        { text: "Worrying you upset or hurt the other person", cat: "accommodate" },
+        { text: "Not having found a creative solution that truly works for both", cat: "collaborate" }
+      ]},
+      { q: "In a team meeting where opinions clash, you would most likely:", options: [
+        { text: "Stay quiet and share thoughts privately later", cat: "avoid" },
+        { text: "Advocate strongly for the approach you believe is best", cat: "compete" },
+        { text: "Propose a blend of the best ideas from each side", cat: "compromise" },
+        { text: "Support whichever direction the group seems to prefer", cat: "accommodate" },
+        { text: "Facilitate a discussion to find an entirely new approach everyone supports", cat: "collaborate" }
+      ]},
+      { q: "When your partner raises an issue in the relationship, you tend to:", options: [
+        { text: "Change the subject or say 'let's talk about it later'", cat: "avoid" },
+        { text: "Explain why your perspective is the right one", cat: "compete" },
+        { text: "Quickly offer a fair trade-off or deal", cat: "compromise" },
+        { text: "Apologize and adjust your behavior to keep peace", cat: "accommodate" },
+        { text: "Ask questions to fully understand before working on a joint solution", cat: "collaborate" }
+      ]},
+      { q: "Which statement resonates most with you?", options: [
+        { text: "Conflict is uncomfortable and usually not worth the stress", cat: "avoid" },
+        { text: "If I believe I'm right, I owe it to everyone to push for the best outcome", cat: "compete" },
+        { text: "A fair compromise where both give a little is usually the most practical", cat: "compromise" },
+        { text: "Keeping people happy matters more than winning any argument", cat: "accommodate" },
+        { text: "With enough patience, you can almost always find a win-win", cat: "collaborate" }
+      ]},
+      { q: "When you disagree with a close friend's decision, you usually:", options: [
+        { text: "Keep your opinion to yourself to avoid tension", cat: "avoid" },
+        { text: "Tell them directly why you think they're making a mistake", cat: "compete" },
+        { text: "Share your concern and suggest a middle-ground option", cat: "compromise" },
+        { text: "Support their decision even if you privately disagree", cat: "accommodate" },
+        { text: "Have an open conversation exploring all angles together", cat: "collaborate" }
+      ]},
+      { q: "Under time pressure with a disagreement, you're most likely to:", options: [
+        { text: "Defer the decision to avoid a rushed conflict", cat: "avoid" },
+        { text: "Make the call yourself since someone needs to decide", cat: "compete" },
+        { text: "Split the difference and move forward", cat: "compromise" },
+        { text: "Go with what the other person wants to keep things moving", cat: "accommodate" },
+        { text: "Quickly brainstorm together to find a solution you both support", cat: "collaborate" }
+      ]},
+      { q: "How do you feel about compromise?", options: [
+        { text: "I'd rather avoid the issue entirely than compromise", cat: "avoid" },
+        { text: "Compromise often means settling for less than the best outcome", cat: "compete" },
+        { text: "Compromise is the most practical and fair approach in most situations", cat: "compromise" },
+        { text: "I'm usually willing to give more than half to make the other person happy", cat: "accommodate" },
+        { text: "Real collaboration can often eliminate the need to compromise at all", cat: "collaborate" }
+      ]}
+    ],
+    categories: {
+      avoid: { name: "Avoiding", color: "#94a3b8", desc: "You tend to sidestep conflict, preferring peace over confrontation. While this preserves short-term harmony, important issues may go unaddressed. Growth comes from learning that some conflicts are worth having." },
+      compete: { name: "Competing", color: "#ef4444", desc: "You're assertive and stand firmly behind your convictions. You value being right and achieving the best outcome. Balancing this with empathy can make your natural leadership even more effective." },
+      compromise: { name: "Compromising", color: "#fbbf24", desc: "You're the practical peacemaker — always seeking fair middle ground. You value efficiency and fairness. Watch for situations where creative collaboration might yield even better results than splitting the difference." },
+      accommodate: { name: "Accommodating", color: "#34d399", desc: "You prioritize relationships and others' happiness, often putting their needs first. Your generosity is a strength, but ensure your own needs are being voiced and met over time." },
+      collaborate: { name: "Collaborating", color: "#60a5fa", desc: "You seek solutions that fully satisfy everyone involved. You invest time in understanding all perspectives. This approach builds the strongest outcomes, though it requires patience and trust from all parties." }
+    }
+  },
+
+  personality: {
+    title: "Personality & Temperament",
+    questions: [
+      { q: "At a social gathering, you typically:", options: [
+        { text: "Move from group to group, energized by meeting new people", cat: "E" },
+        { text: "Find one or two people to have a deep conversation with", cat: "I" }
+      ]},
+      { q: "After a busy, people-filled week, you recharge by:", options: [
+        { text: "Going out with friends to unwind and have fun", cat: "E" },
+        { text: "Spending quiet time alone or with one close person", cat: "I" }
+      ]},
+      { q: "When making plans with friends, you prefer:", options: [
+        { text: "Spontaneous get-togethers — the more the merrier", cat: "E" },
+        { text: "Planned, intimate gatherings with a small group", cat: "I" }
+      ]},
+      { q: "When solving a problem, you tend to focus on:", options: [
+        { text: "Concrete facts, details, and what's worked before", cat: "S" },
+        { text: "Patterns, possibilities, and the bigger picture", cat: "N" }
+      ]},
+      { q: "When reading or watching a story, you're drawn to:", options: [
+        { text: "Realistic plots and practical, relatable characters", cat: "S" },
+        { text: "Imaginative worlds, metaphors, and hidden meanings", cat: "N" }
+      ]},
+      { q: "When someone describes a new idea, you first think about:", options: [
+        { text: "How it works in practice and whether it's realistic", cat: "S" },
+        { text: "The potential implications and where it could lead", cat: "N" }
+      ]},
+      { q: "When a friend comes to you with a problem, you first:", options: [
+        { text: "Analyze the situation and offer logical solutions", cat: "T" },
+        { text: "Validate their feelings and offer emotional support", cat: "F" }
+      ]},
+      { q: "When making a tough decision, you rely more on:", options: [
+        { text: "Objective pros and cons, even if the conclusion is uncomfortable", cat: "T" },
+        { text: "Your values and how the decision will affect people involved", cat: "F" }
+      ]},
+      { q: "Honest feedback that's blunt but helpful is:", options: [
+        { text: "Valuable and appreciated — truth matters most", cat: "T" },
+        { text: "Important, but delivery and kindness matter just as much", cat: "F" }
+      ]},
+      { q: "Your workspace and schedule tend to be:", options: [
+        { text: "Organized with clear plans, lists, and deadlines", cat: "J" },
+        { text: "Flexible and adaptable — you work best with open options", cat: "P" }
+      ]},
+      { q: "When packing for a trip, you usually:", options: [
+        { text: "Pack days ahead with a checklist", cat: "J" },
+        { text: "Throw things together last minute — it always works out", cat: "P" }
+      ]},
+      { q: "You feel more comfortable when:", options: [
+        { text: "Plans are set and you know what to expect", cat: "J" },
+        { text: "Things are open-ended and can change spontaneously", cat: "P" }
+      ]}
+    ],
+    dimensions: {
+      EI: { E: "Extraversion", I: "Introversion" },
+      SN: { S: "Sensing", N: "Intuition" },
+      TF: { T: "Thinking", F: "Feeling" },
+      JP: { J: "Judging", P: "Perceiving" }
+    }
+  }
+};
+
+const temperaments = {
+  SJ: { name: "The Guardian", desc: "Dependable, responsible, and community-minded. You value tradition, security, and doing things the right way. In relationships, you're the steady anchor your partner can always rely on." },
+  SP: { name: "The Artisan", desc: "Spontaneous, fun-loving, and action-oriented. You live in the moment and bring energy and excitement to everything. In relationships, you keep things fresh, playful, and never boring." },
+  NF: { name: "The Idealist", desc: "Empathetic, authentic, and deeply feeling. You seek meaning and genuine connection in all things. In relationships, you bring emotional depth, understanding, and a desire for true intimacy." },
+  NT: { name: "The Rational", desc: "Analytical, independent, and driven by curiosity. You value competence, logic, and big ideas. In relationships, you bring intellectual stimulation, strategic thinking, and growth-oriented energy." }
+};
+
+// ─── STATE ───────────────────────────────────────────────────────
+let currentQuiz = 'love';
+let currentQ = 0;
+let answers = { love: [], conflict: [], personality: [] };
+let completedQuizzes = new Set();
+
+// ─── RENDER ──────────────────────────────────────────────────────
+function switchQuiz(name) {
+  if (completedQuizzes.size === 3) return;
+  currentQuiz = name;
+  currentQ = answers[name].length > 0 ? answers[name].length : 0;
+  if (currentQ >= quizzes[name].questions.length) currentQ = quizzes[name].questions.length - 1;
+  updateNav();
+  renderQuestion();
+}
+
+function updateNav() {
+  document.querySelectorAll('.quiz-nav button').forEach(btn => {
+    const key = btn.onclick.toString().match(/'(\w+)'/)[1];
+    btn.classList.toggle('active', key === currentQuiz);
+    btn.classList.toggle('completed', completedQuizzes.has(key));
+  });
+}
+
+function renderQuestion() {
+  const quiz = quizzes[currentQuiz];
+  const q = quiz.questions[currentQ];
+  const total = quiz.questions.length;
+  const pct = Math.round((currentQ / total) * 100);
+  const prev = answers[currentQuiz][currentQ] || null;
+
+  document.getElementById('resultsArea').classList.add('hidden');
+  const area = document.getElementById('quizArea');
+  area.classList.remove('hidden');
+
+  area.innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span>${quiz.title}</span>
+        <span>Question ${currentQ + 1} of ${total}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="question-card">
+      <div class="question-label">${quiz.title} &middot; Q${currentQ + 1}</div>
+      <h3>${q.q}</h3>
+      <div class="options">
+        ${q.options.map((o, i) => `
+          <button class="option-btn ${prev === i ? 'selected' : ''}"
+            onclick="selectAnswer(${i})">${o.text}</button>
+        `).join('')}
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" ${currentQ === 0 ? 'style="visibility:hidden"' : ''} onclick="prevQuestion()">&#8592; Back</button>
+      <button class="btn btn-primary" id="nextBtn" ${prev === null ? 'disabled' : ''} onclick="nextQuestion()">
+        ${currentQ === total - 1 ? 'See Results' : 'Next &#8594;'}
+      </button>
+    </div>
+  `;
+}
+
+function selectAnswer(idx) {
+  answers[currentQuiz][currentQ] = idx;
+  document.querySelectorAll('.option-btn').forEach((b, i) => b.classList.toggle('selected', i === idx));
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function prevQuestion() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+}
+
+function nextQuestion() {
+  if (answers[currentQuiz][currentQ] === undefined) return;
+  const quiz = quizzes[currentQuiz];
+  if (currentQ < quiz.questions.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    completedQuizzes.add(currentQuiz);
+    updateNav();
+    if (completedQuizzes.size === 3) {
+      showAllResults();
+    } else {
+      const next = ['love','conflict','personality'].find(k => !completedQuizzes.has(k));
+      switchQuiz(next);
+    }
+  }
+}
+
+// ─── SCORING ─────────────────────────────────────────────────────
+function scoreLoveOrConflict(quizKey) {
+  const quiz = quizzes[quizKey];
+  const scores = {};
+  Object.keys(quiz.categories).forEach(k => scores[k] = 0);
+  answers[quizKey].forEach((ans, i) => {
+    const cat = quiz.questions[i].options[ans].cat;
+    scores[cat]++;
+  });
+  const total = quiz.questions.length;
+  const result = {};
+  Object.keys(scores).forEach(k => {
+    result[k] = { count: scores[k], pct: Math.round((scores[k] / total) * 100) };
+  });
+  return result;
+}
+
+function scorePersonality() {
+  const dims = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  answers.personality.forEach((ans, i) => {
+    const cat = quizzes.personality.questions[i].options[ans].cat;
+    dims[cat]++;
+  });
+  const type =
+    (dims.E >= dims.I ? 'E' : 'I') +
+    (dims.S >= dims.N ? 'S' : 'N') +
+    (dims.T >= dims.F ? 'T' : 'F') +
+    (dims.J >= dims.P ? 'J' : 'P');
+
+  const pcts = {
+    EI: { letter: dims.E >= dims.I ? 'E' : 'I', name: dims.E >= dims.I ? 'Extraversion' : 'Introversion', pct: Math.round(Math.max(dims.E, dims.I) / (dims.E + dims.I) * 100) },
+    SN: { letter: dims.S >= dims.N ? 'S' : 'N', name: dims.S >= dims.N ? 'Sensing' : 'Intuition', pct: Math.round(Math.max(dims.S, dims.N) / (dims.S + dims.N) * 100) },
+    TF: { letter: dims.T >= dims.F ? 'T' : 'F', name: dims.T >= dims.F ? 'Thinking' : 'Feeling', pct: Math.round(Math.max(dims.T, dims.F) / (dims.T + dims.F) * 100) },
+    JP: { letter: dims.J >= dims.P ? 'J' : 'P', name: dims.J >= dims.P ? 'Judging' : 'Perceiving', pct: Math.round(Math.max(dims.J, dims.P) / (dims.J + dims.P) * 100) }
+  };
+
+  const tempKey = (dims.S >= dims.N ? 'S' : 'N') + (dims.T >= dims.F ? (dims.S >= dims.N ? 'J' : 'T') : (dims.S >= dims.N ? 'J' : 'F'));
+  const realTemp = dims.S >= dims.N
+    ? (dims.J >= dims.P ? 'SJ' : 'SP')
+    : (dims.F >= dims.T ? 'NF' : 'NT');
+
+  return { type, pcts, temperament: realTemp };
+}
+
+// ─── RESULTS ─────────────────────────────────────────────────────
+function showAllResults() {
+  document.getElementById('quizArea').classList.add('hidden');
+  const area = document.getElementById('resultsArea');
+  area.classList.remove('hidden');
+
+  const loveScores = scoreLoveOrConflict('love');
+  const conflictScores = scoreLoveOrConflict('conflict');
+  const personalityResult = scorePersonality();
+
+  const loveSorted = Object.entries(loveScores).sort((a, b) => b[1].pct - a[1].pct);
+  const conflictSorted = Object.entries(conflictScores).sort((a, b) => b[1].pct - a[1].pct);
+
+  const loveCats = quizzes.love.categories;
+  const conflictCats = quizzes.conflict.categories;
+  const topLove = loveSorted[0];
+  const topConflict = conflictSorted[0];
+  const p = personalityResult;
+  const temp = temperaments[p.temperament];
+
+  area.innerHTML = `
+    <div class="section-divider">
+      <h2>Your Results</h2>
+      <p>Here's what the assessments reveal about you</p>
+    </div>
+
+    <!-- LOVE LANGUAGES -->
+    <div class="result-card">
+      <span class="tag">Love Languages</span>
+      <h2 style="margin-top:12px">&#10084; ${loveCats[topLove[0]].name}</h2>
+      <p class="subtitle">Your primary love language</p>
+      <div class="dominant-box">
+        <h3>What this means</h3>
+        <p>${loveCats[topLove[0]].desc}</p>
+      </div>
+      <div class="bar-chart">
+        ${loveSorted.map(([k, v]) => `
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>${loveCats[k].name}</span>
+              <span class="pct">${v.pct}%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-value" style="width:${v.pct}%;background:${loveCats[k].color}"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- CONFLICT STYLE -->
+    <div class="result-card">
+      <span class="tag" style="background:rgba(244,114,182,0.15);color:#f472b6">Conflict Style</span>
+      <h2 style="margin-top:12px">&#9876; ${conflictCats[topConflict[0]].name}</h2>
+      <p class="subtitle">Your dominant conflict approach</p>
+      <div class="dominant-box" style="border-color:rgba(244,114,182,0.25);background:rgba(244,114,182,0.08)">
+        <h3>What this means</h3>
+        <p>${conflictCats[topConflict[0]].desc}</p>
+      </div>
+      <div class="bar-chart">
+        ${conflictSorted.map(([k, v]) => `
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>${conflictCats[k].name}</span>
+              <span class="pct">${v.pct}%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-value" style="width:${v.pct}%;background:${conflictCats[k].color}"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- PERSONALITY -->
+    <div class="result-card">
+      <span class="tag" style="background:rgba(52,211,153,0.15);color:#34d399">Personality</span>
+      <h2 style="margin-top:12px">&#9733; ${p.type}</h2>
+      <p class="subtitle">${temp.name} Temperament</p>
+      <div class="dominant-box" style="border-color:rgba(52,211,153,0.25);background:rgba(52,211,153,0.08)">
+        <h3>${temp.name}</h3>
+        <p>${temp.desc}</p>
+      </div>
+      <div class="dimension-grid">
+        ${Object.entries(p.pcts).map(([dim, d]) => `
+          <div class="dimension-card">
+            <div class="letter" style="background:var(--gradient2);-webkit-background-clip:text;-webkit-text-fill-color:transparent">${d.letter}</div>
+            <div class="label">${d.name}</div>
+            <div class="score">${d.pct}%</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="reset-row">
+      <button onclick="resetAll()">&#8634; Retake All Assessments</button>
+    </div>
+  `;
+
+  // Animate bars
+  setTimeout(() => {
+    area.querySelectorAll('.bar-value').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0%';
+      requestAnimationFrame(() => { bar.style.width = w; });
+    });
+  }, 50);
+}
+
+function resetAll() {
+  answers = { love: [], conflict: [], personality: [] };
+  completedQuizzes.clear();
+  currentQuiz = 'love';
+  currentQ = 0;
+  updateNav();
+  renderQuestion();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── INIT ────────────────────────────────────────────────────────
+renderQuestion();
+</script>
+</body>
+</html>
